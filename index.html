@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재학생 QR 확인</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f8;--card:#fff;--ink:#132238;--sub:#5b6b80;--line:#d5dfea;--blue:#00539b}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1725;--card:#16243a;--ink:#eaf1fa;--sub:#9fb0c6;--line:#2c3e59;--blue:#2f7fd1}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:560px;padding:0 16px 40px;background:var(--bg);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.55;word-break:keep-all}
+h1{margin:0 -16px 20px;padding:28px 20px 22px;background:var(--blue);color:#fff;font-size:1.5rem;border-radius:0 0 24px 24px}
+section{background:var(--card);border-radius:16px;padding:20px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:1.1rem}
+p,#count{color:var(--sub);margin:6px 0}
+input,textarea,button{font:inherit;color:inherit}
+textarea,#code,input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea,#code{width:100%;margin-top:10px}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer}
+#cam,#save{background:var(--blue);border-color:var(--blue);color:#fff}
+#cam{width:100%;padding:14px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#reader{overflow:hidden;border-radius:12px;margin-top:10px}
+#result{font-size:1.35rem;font-weight:700;text-align:center;padding:32px 12px;margin-top:12px;border:2px dashed var(--line);border-radius:14px}
+#result.ok,#result.no,#result.warn{border-style:solid;border-color:transparent}
+#result.ok{background:#12794a;color:#fff}#result.no{background:#c0303f;color:#fff}#result.warn{background:#ffd43b;color:#132238}
+.table{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+th{color:var(--sub);font-weight:600}
+td,th{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left}
+</style></head><body>
+<h1>재학생 QR 확인</h1>
+<section><h2>관리자 로그인</h2><div id="login"></div></section>
+<section><h2>스캔</h2>
+<button id="cam">카메라 켜기</button><div id="reader"></div>
+<input id="code" placeholder="스캐너 입력 후 Enter">
+<div id="result" role="status">로그인해 주세요</div></section>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const CLIENT_ID='여기에_클라이언트_ID';
+const API_URL='여기에_웹앱_URL';
+const $=id=>document.getElementById(id);
+let token='',busy=false,last='',lastAt=0;
+function show(c,m){$('result').className=c;$('result').textContent=m}
+google.accounts.id.initialize({client_id:CLIENT_ID,callback:r=>{token=r.credential;show('','스캔 대기 중')}});
+google.accounts.id.renderButton($('login'),{theme:'outline',size:'large'});
+async function check(qr){
+  if(!token)return show('warn','먼저 로그인해 주세요');
+  if(busy||(qr===last&&Date.now()-lastAt<5000))return;
+  busy=true;show('','조회 중');
+  try{
+    const r=await (await fetch(API_URL,{method:'POST',body:JSON.stringify({token,qr})})).json();
+    if(r.status==='auth'){token='';show('warn',r.message)}
+    else{show(r.status,r.message);last=qr;lastAt=Date.now()}
+  }catch(e){show('warn','연결에 실패했습니다. 다시 스캔하세요')}
+  busy=false;
+}
+$('code').onkeydown=e=>{if(e.key==='Enter'){check(e.target.value);e.target.value=''}};
+$('cam').onclick=async()=>{
+  $('cam').disabled=true;
+  try{await new Html5Qrcode('reader').start({facingMode:'environment'},{fps:10,qrbox:250},check)}
+  catch(e){$('cam').disabled=false;show('warn','카메라 권한을 확인하세요')}
+};
+</script></body></html>
