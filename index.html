@@ -51,7 +51,8 @@ footer{text-align:center;padding:16px;color:#b9c8da;font-size:14px}
 <div class="row"><button id="link">시트 연결</button><button id="save">엑셀로 저장</button><button id="undo">마지막 기록 취소</button><button id="reset">전체 초기화</button></div>
 <table id="log"></table>
 </section></main><footer>국립부경대학교 제27대 Selection 총학생회</footer>
-<script src="lib.js" charset="utf-8"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let db,roster=new Map(),events=[],state=new Map(),mode='IN',busy=false,stream,facing='environment',seen={code:'',t:0},audio,all=[],syncing=null;
@@ -127,7 +128,7 @@ async function handle(raw){
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 function scan(){
  const v=$('v');
- if(v.readyState>=2&&!busy){
+ if(v.readyState>=2&&!busy&&typeof jsQR==='function'){
   const k=Math.min(1,800/v.videoWidth);canvas.width=v.videoWidth*k;canvas.height=v.videoHeight*k;
   ctx.drawImage(v,0,0,canvas.width,canvas.height);
   const q=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
@@ -150,6 +151,7 @@ $('ok').onclick=submit;$('manual').onkeydown=e=>{if(e.key==='Enter')submit()};
 $('file').onchange=async ev=>{
  const f=ev.target.files[0];if(!f)return;
  try{
+  if(typeof XLSX==='undefined')throw'엑셀 라이브러리(XLSX) 로드 실패 — 네트워크 또는 캐시를 확인하세요';
   const buf=await f.arrayBuffer();let wb;
   if(/\.csv$/i.test(f.name)){let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch{s=new TextDecoder('euc-kr').decode(buf)}wb=XLSX.read(s,{type:'string',raw:true})}
   else wb=XLSX.read(buf,{type:'array'});
@@ -166,6 +168,7 @@ $('file').onchange=async ev=>{
  ev.target.value='';
 };
 $('save').onclick=()=>{
+ if(typeof XLSX==='undefined'){show('bad','엑셀 라이브러리(XLSX) 로드 실패');return}
  const wb=XLSX.utils.book_new(),t=x=>new Date(x).toLocaleString('ko-KR');
  const add=(n,d)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),n);
  add('출입기록',[['순번','시각','구분','학번','이름','기기'],...events.map((e,i)=>[i+1,t(e.time),e.type==='IN'?'입장':'퇴장',e.sid,e.name,e.tab||''])]);
