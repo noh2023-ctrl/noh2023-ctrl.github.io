@@ -10264,8 +10264,8 @@ $('file').onchange=async ev=>{
   else wb=XLSX.read(buf,{type:'array'});
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.find(n=>n.trim().toLowerCase()==='sheet1')||wb.SheetNames[0]],{header:1,raw:false,defval:''});
   const h=rows.findIndex(r=>r.some(c=>String(c).trim()==='학번'));
-  const a=h<0?0:rows[h].findIndex(c=>String(c).trim()==='학번'),b=h<0?1:rows[h].findIndex(c=>String(c).trim()==='이름');
-  if(b<0)throw"'이름' 열이 없습니다";
+  const a=h<0?0:rows[h].findIndex(c=>String(c).trim()==='학번'),b=h<0?1:rows[h].findIndex(c=>['이름','성명'].includes(String(c).replace(/\s/g,'')));
+  if(b<0)throw"'이름' 또는 '성명' 열이 없습니다";
   const next=new Map();let dup=0;
   for(const r of rows.slice(h+1)){const sid=String(r[a]??'').trim();if(!sid||!String(r[b]??'').trim())continue;if(/e\+/i.test(sid))throw'학번이 지수 형태입니다. 학번 열을 텍스트로 바꿔 주세요';if(next.has(sid))dup++;next.set(sid,String(r[b]).trim())}
   if(!next.size)throw'학번과 이름이 있는 행이 없습니다';
